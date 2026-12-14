@@ -1,0 +1,2280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ГеоКвест — путешествие по планете</title>
+<style>
+@import url('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.css');
+@import url('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-600-normal.css');
+@import url('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.css');
+@import url('https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-800-normal.css');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --ocean: #0a2540;
+  --ocean-light: #1a3a5c;
+  --land: #2d8a56;
+  --land-light: #4caf7d;
+  --sand: #f4d35e;
+  --lava: #ee6c4d;
+  --ice: #e0f7fa;
+  --sky: #4fc3f7;
+  --gold: #ffd700;
+  --bg: #0d1b2a;
+  --card: rgba(255,255,255,0.07);
+  --card-hover: rgba(255,255,255,0.12);
+  --text: #e8f1f2;
+  --text-dim: #8ba4b8;
+  --correct: #4caf50;
+  --wrong: #f44336;
+  --radius: 16px;
+  --shadow: 0 8px 32px rgba(0,0,0,0.3);
+}
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* Animated background */
+.bg-animation {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.bg-animation::before {
+  content: '';
+  position: absolute;
+  width: 200%; height: 200%;
+  top: -50%; left: -50%;
+  background: 
+    radial-gradient(ellipse at 20% 50%, rgba(45,138,86,0.15) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(79,195,247,0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(244,211,94,0.08) 0%, transparent 50%);
+  animation: bgMove 30s ease-in-out infinite;
+}
+
+@keyframes bgMove {
+  0%, 100% { transform: translate(0,0) rotate(0deg); }
+  33% { transform: translate(2%,-2%) rotate(1deg); }
+  66% { transform: translate(-1%,1%) rotate(-1deg); }
+}
+
+.stars {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.star {
+  position: absolute;
+  width: 2px; height: 2px;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle 3s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 0.8; }
+}
+
+.app { position: relative; z-index: 1; min-height: 100vh; }
+
+/* Header */
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: rgba(13,27,42,0.8);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 800;
+  font-size: 1.3rem;
+}
+
+.logo-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--land), var(--sky));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.3rem;
+  animation: spin 20s linear infinite;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.header-actions { display: flex; gap: 8px; }
+
+.btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:hover { transform: translateY(-2px); }
+.btn:active { transform: translateY(0); }
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--land), var(--land-light));
+  color: white;
+  box-shadow: 0 4px 16px rgba(45,138,86,0.3);
+}
+
+.btn-secondary {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid rgba(255,255,255,0.1);
+}
+
+.btn-sand {
+  background: linear-gradient(135deg, var(--sand), #f0c040);
+  color: var(--ocean);
+}
+
+.btn-lava {
+  background: linear-gradient(135deg, var(--lava), #ff7043);
+  color: white;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text-dim);
+  padding: 8px 12px;
+}
+
+.btn-ghost:hover { color: var(--text); background: var(--card); }
+
+.btn-icon {
+  width: 40px; height: 40px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 1.1rem;
+  transition: all 0.2s;
+}
+
+.btn-icon:hover { background: var(--card-hover); transform: translateY(-2px); }
+
+/* Screens */
+.screen { display: none; padding: 24px; max-width: 1200px; margin: 0 auto; }
+.screen.active { display: block; animation: fadeIn 0.4s ease; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Hero */
+.hero {
+  text-align: center;
+  padding: 60px 20px;
+  position: relative;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  color: var(--sand);
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, #fff, var(--sky));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  font-size: 1.1rem;
+  color: var(--text-dim);
+  max-width: 600px;
+  margin: 0 auto 32px;
+  line-height: 1.6;
+}
+
+.hero-planet {
+  font-size: 5rem;
+  display: inline-block;
+  animation: float 3s ease-in-out infinite;
+  margin-bottom: 20px;
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+
+.hero-actions .btn { padding: 14px 28px; font-size: 1rem; }
+
+/* Stats bar */
+.stats-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 30px 0;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 20px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.stat-card:hover {
+  background: var(--card-hover);
+  transform: translateY(-4px);
+  border-color: rgba(255,255,255,0.15);
+}
+
+.stat-icon { font-size: 2rem; margin-bottom: 8px; }
+.stat-value { font-size: 1.8rem; font-weight: 800; color: var(--sand); }
+.stat-label { font-size: 0.85rem; color: var(--text-dim); margin-top: 4px; }
+
+/* Level selector */
+.levels-section {
+  margin: 40px 0;
+}
+
+.section-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+}
+
+.level-card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 24px;
+  cursor: pointer;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+
+.level-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 4px;
+  background: var(--accent, var(--land));
+}
+
+.level-card:hover {
+  background: var(--card-hover);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow);
+}
+
+.level-card.locked { opacity: 0.5; cursor: not-allowed; }
+.level-card.locked:hover { transform: none; }
+
+.level-emoji { font-size: 2.5rem; margin-bottom: 12px; }
+.level-name { font-size: 1.2rem; font-weight: 700; margin-bottom: 6px; }
+.level-desc { font-size: 0.9rem; color: var(--text-dim); margin-bottom: 12px; }
+
+.level-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.level-meta span { display: flex; align-items: center; gap: 4px; }
+
+.level-card[data-level="1"] { --accent: var(--land-light); }
+.level-card[data-level="2"] { --accent: var(--sky); }
+.level-card[data-level="3"] { --accent: var(--sand); }
+.level-card[data-level="4"] { --accent: var(--lava); }
+
+/* Categories */
+.categories-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.category-chip {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+
+.category-chip:hover {
+  background: var(--card-hover);
+  transform: translateY(-2px);
+}
+
+.category-chip.active {
+  background: rgba(79,195,247,0.15);
+  border-color: var(--sky);
+}
+
+.category-chip .emoji { font-size: 1.8rem; margin-bottom: 6px; }
+.category-chip .name { font-size: 0.85rem; font-weight: 600; }
+.category-chip .count { font-size: 0.75rem; color: var(--text-dim); }
+
+/* Game screen */
+.game-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.game-info {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.info-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.info-badge.score { color: var(--sand); }
+.info-badge.streak { color: var(--lava); }
+.info-badge.lives { color: #ef5350; }
+.info-badge.progress { color: var(--sky); }
+
+/* Progress bar */
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+.progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--land), var(--sky), var(--sand));
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  position: relative;
+}
+
+.progress-fill::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Question card */
+.question-card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 32px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+}
+
+.question-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 4px;
+  background: linear-gradient(90deg, var(--sky), var(--land));
+}
+
+.question-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  background: rgba(79,195,247,0.15);
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: var(--sky);
+  margin-bottom: 16px;
+}
+
+.question-text {
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.4;
+  margin-bottom: 8px;
+}
+
+.question-hint {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin-top: 8px;
+  font-style: italic;
+}
+
+/* Answers */
+.answers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.answer-btn {
+  background: var(--card);
+  border: 2px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 18px 20px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.answer-btn:hover:not(:disabled) {
+  background: var(--card-hover);
+  border-color: var(--sky);
+  transform: translateY(-2px);
+}
+
+.answer-btn.selected {
+  background: rgba(79,195,247,0.15);
+  border-color: var(--sky);
+}
+
+.answer-btn.correct {
+  background: rgba(76,175,80,0.2);
+  border-color: var(--correct);
+  animation: pulse 0.5s;
+}
+
+.answer-btn.wrong {
+  background: rgba(244,67,54,0.2);
+  border-color: var(--wrong);
+  animation: shake 0.5s;
+}
+
+.answer-btn:disabled { cursor: default; }
+
+.answer-letter {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: rgba(255,255,255,0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.answer-btn.correct .answer-letter { background: var(--correct); color: white; }
+.answer-btn.wrong .answer-letter { background: var(--wrong); color: white; }
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  75% { transform: translateX(8px); }
+}
+
+/* Explanation */
+.explanation {
+  background: rgba(79,195,247,0.1);
+  border: 1px solid rgba(79,195,247,0.2);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  display: none;
+  animation: fadeIn 0.4s;
+}
+
+.explanation.show { display: block; }
+
+.explanation-title {
+  font-weight: 700;
+  color: var(--sky);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.explanation-text { line-height: 1.6; color: var(--text); }
+
+.game-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+/* Map */
+.map-container {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.map-stops {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  overflow-x: auto;
+  padding: 20px 0;
+  position: relative;
+}
+
+.map-stop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 80px;
+  position: relative;
+  z-index: 1;
+}
+
+.stop-dot {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid rgba(255,255,255,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  margin-bottom: 6px;
+  transition: all 0.3s;
+}
+
+.map-stop.completed .stop-dot {
+  background: var(--correct);
+  border-color: var(--correct);
+  color: white;
+}
+
+.map-stop.current .stop-dot {
+  background: var(--sky);
+  border-color: var(--sky);
+  color: white;
+  box-shadow: 0 0 20px rgba(79,195,247,0.5);
+  animation: pulse 2s infinite;
+}
+
+.map-stop.wrong .stop-dot {
+  background: var(--wrong);
+  border-color: var(--wrong);
+  color: white;
+}
+
+.stop-label {
+  font-size: 0.7rem;
+  color: var(--text-dim);
+  text-align: center;
+  max-width: 70px;
+}
+
+.map-line {
+  flex: 1;
+  height: 2px;
+  background: rgba(255,255,255,0.1);
+  min-width: 20px;
+  position: relative;
+  top: -14px;
+}
+
+.map-line.completed { background: var(--correct); }
+
+/* Results */
+.results-card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--radius);
+  padding: 40px;
+  text-align: center;
+  max-width: 600px;
+  margin: 40px auto;
+}
+
+.results-emoji { font-size: 4rem; margin-bottom: 16px; }
+.results-title { font-size: 2rem; font-weight: 800; margin-bottom: 8px; }
+.results-subtitle { color: var(--text-dim); margin-bottom: 24px; }
+
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+  margin: 24px 0;
+}
+
+.result-stat {
+  padding: 16px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 12px;
+}
+
+.result-stat-value { font-size: 1.8rem; font-weight: 800; color: var(--sand); }
+.result-stat-label { font-size: 0.8rem; color: var(--text-dim); margin-top: 4px; }
+
+/* Achievements */
+.achievements-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.achievement {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s;
+}
+
+.achievement.unlocked {
+  border-color: var(--gold);
+  background: rgba(255,215,0,0.08);
+}
+
+.achievement.locked { opacity: 0.4; }
+
+.achievement-icon {
+  width: 44px; height: 44px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.achievement.unlocked .achievement-icon {
+  background: rgba(255,215,0,0.2);
+}
+
+.achievement-name { font-weight: 700; font-size: 0.9rem; }
+.achievement-desc { font-size: 0.75rem; color: var(--text-dim); }
+
+/* Teacher panel */
+.teacher-panel {
+  position: fixed;
+  top: 0; right: 0;
+  width: min(480px, 100%);
+  height: 100vh;
+  background: var(--bg);
+  border-left: 1px solid rgba(255,255,255,0.08);
+  z-index: 200;
+  transform: translateX(100%);
+  transition: transform 0.3s ease;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.teacher-panel.open { transform: translateX(0); }
+
+.teacher-header {
+  padding: 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  z-index: 1;
+}
+
+.teacher-body { padding: 20px; flex: 1; }
+
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 6px; color: var(--text-dim); }
+
+.form-input, .form-select, .form-textarea {
+  width: 100%;
+  padding: 10px 14px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.2s;
+}
+
+.form-input:focus, .form-select:focus, .form-textarea:focus {
+  outline: none;
+  border-color: var(--sky);
+}
+
+.form-textarea { resize: vertical; min-height: 80px; }
+
+.question-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.question-item {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 10px;
+  padding: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.question-item-text {
+  flex: 1;
+  font-size: 0.85rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.question-item-actions { display: flex; gap: 6px; }
+
+.btn-small {
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  border-radius: 6px;
+}
+
+/* Toast */
+.toast-container {
+  position: fixed;
+  top: 80px;
+  right: 20px;
+  z-index: 300;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.toast {
+  background: var(--ocean-light);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 12px;
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: var(--shadow);
+  animation: slideIn 0.3s ease, slideOut 0.3s ease 2.7s forwards;
+  max-width: 320px;
+}
+
+.toast.success { border-left: 4px solid var(--correct); }
+.toast.error { border-left: 4px solid var(--wrong); }
+.toast.info { border-left: 4px solid var(--sky); }
+.toast.achievement { border-left: 4px solid var(--gold); }
+
+@keyframes slideIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@keyframes slideOut {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+/* Confetti */
+.confetti {
+  position: fixed;
+  width: 10px; height: 10px;
+  pointer-events: none;
+  z-index: 400;
+  animation: confettiFall 3s ease-out forwards;
+}
+
+@keyframes confettiFall {
+  0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--card);
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  color: var(--text-dim);
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.tab.active {
+  background: rgba(79,195,247,0.15);
+  color: var(--sky);
+}
+
+.tab:hover:not(.active) { color: var(--text); }
+
+/* Encyclopedia */
+.encyclopedia-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.country-card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.country-card:hover {
+  background: var(--card-hover);
+  transform: translateY(-2px);
+}
+
+.country-flag { font-size: 2rem; margin-bottom: 8px; }
+.country-name { font-weight: 700; margin-bottom: 4px; }
+.country-capital { font-size: 0.85rem; color: var(--text-dim); }
+.country-continent {
+  display: inline-block;
+  padding: 2px 8px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-top: 6px;
+}
+
+.search-box {
+  width: 100%;
+  padding: 12px 16px 12px 40px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  margin-bottom: 16px;
+  position: relative;
+}
+
+.search-wrapper {
+  position: relative;
+  margin-bottom: 16px;
+}
+
+.search-wrapper::before {
+  content: '🔍';
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+}
+
+.search-wrapper .search-box { margin-bottom: 0; padding-left: 40px; }
+
+/* Footer */
+footer {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  margin-top: 40px;
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  header { padding: 12px 16px; }
+  .logo { font-size: 1.1rem; }
+  .logo-icon { width: 34px; height: 34px; font-size: 1.1rem; }
+  .screen { padding: 16px; }
+  .hero { padding: 40px 10px; }
+  .hero h1 { font-size: 1.8rem; }
+  .question-text { font-size: 1.1rem; }
+  .question-card { padding: 20px; }
+  .answers-grid { grid-template-columns: 1fr; }
+  .btn { padding: 8px 14px; font-size: 0.85rem; }
+}
+
+/* Fullscreen */
+body.fullscreen header { display: none; }
+body.fullscreen .screen { padding-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="bg-animation"></div>
+<div class="stars" id="stars"></div>
+
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">🌍</div>
+      <span>ГеоКвест</span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="showScreen('home')" title="Главная">🏠</button>
+      <button class="btn-icon" onclick="showScreen('encyclopedia')" title="Энциклопедия">📖</button>
+      <button class="btn-icon" onclick="showScreen('achievements')" title="Достижения">🏆</button>
+      <button class="btn-icon" onclick="toggleTeacher()" title="Для учителя">⚙️</button>
+      <button class="btn-icon" onclick="toggleFullscreen()" title="Полный экран">⛶</button>
+    </div>
+  </header>
+
+  <!-- HOME SCREEN -->
+  <div class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="hero-planet">🌍</div>
+      <div class="hero-badge">✨ Интерактивная география для 1–11 классов</div>
+      <h1>Планета ждёт своих исследователей!</h1>
+      <p>Изучай материки и океаны, открывай страны и столицы, узнавай о природе и климате. Более 100 вопросов по школьной программе — от первых уроков об окружающем мире до подготовки к ОГЭ и ЕГЭ.</p>
+      
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="startQuickGame()">🚀 Начать экспедицию</button>
+        <button class="btn btn-secondary" onclick="showScreen('levels')">🗺️ Выбрать уровень</button>
+        <button class="btn btn-sand" onclick="showScreen('encyclopedia')">📖 Энциклопедия стран</button>
+      </div>
+    </div>
+
+    <div class="stats-bar">
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value" id="stat-score">0</div>
+        <div class="stat-label">баллов набрано</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value" id="stat-correct">0</div>
+        <div class="stat-label">правильных ответов</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🔥</div>
+        <div class="stat-value" id="stat-best-streak">0</div>
+        <div class="stat-label">лучшая серия</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏆</div>
+        <div class="stat-value" id="stat-achievements">0</div>
+        <div class="stat-label">достижений</div>
+      </div>
+    </div>
+
+    <div class="levels-section">
+      <div class="section-title">🎓 Выбери свой уровень</div>
+      <div class="levels-grid">
+        <div class="level-card" data-level="1" onclick="startLevel(1)">
+          <div class="level-emoji">🌱</div>
+          <div class="level-name">Юный исследователь</div>
+          <div class="level-desc">1–4 класс · Окружающий мир: части света, стороны горизонта, простые карты</div>
+          <div class="level-meta">
+            <span>📝 15 вопросов</span>
+            <span>⭐ Легко</span>
+          </div>
+        </div>
+        <div class="level-card" data-level="2" onclick="startLevel(2)">
+          <div class="level-emoji">🧭</div>
+          <div class="level-name">Открыватель</div>
+          <div class="level-desc">5–7 класс · Материки, океаны, крупные страны, рельеф и воды</div>
+          <div class="level-meta">
+            <span>📝 25 вопросов</span>
+            <span>⭐⭐ Средне</span>
+          </div>
+        </div>
+        <div class="level-card" data-level="3" onclick="startLevel(3)">
+          <div class="level-emoji">🗺️</div>
+          <div class="level-name">Знаток географии</div>
+          <div class="level-desc">8–9 класс · Столицы, население, хозяйство, климат, Россия и мир</div>
+          <div class="level-meta">
+            <span>📝 25 вопросов</span>
+            <span>⭐⭐⭐ Сложно</span>
+          </div>
+        </div>
+        <div class="level-card" data-level="4" onclick="startLevel(4)">
+          <div class="level-emoji">🏔️</div>
+          <div class="level-name">Эксперт</div>
+          <div class="level-desc">10–11 класс · Подготовка к ОГЭ/ЕГЭ, мировая экономика, геополитика</div>
+          <div class="level-meta">
+            <span>📝 25 вопросов</span>
+            <span>⭐⭐⭐⭐ Очень сложно</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="levels-section">
+      <div class="section-title">📚 Темы для изучения</div>
+      <div class="categories-grid" id="home-categories"></div>
+    </div>
+
+    <div class="levels-section">
+      <div class="section-title">💡 Совет исследователя</div>
+      <div class="question-card">
+        <div class="question-text" style="font-size: 1rem; font-weight: 500;">
+          Не спеши — подумай и обсуди ответ с командой. Ошибка тоже помогает узнать новое! 
+          В мире <b>195 государств</b>, <b>6 материков</b>, <b>4 океана</b> и бесконечное количество удивительных фактов. Начни с того, что интересно именно тебе.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LEVELS SCREEN -->
+  <div class="screen" id="screen-levels">
+    <div class="section-title">🗺️ Все маршруты</div>
+    <div class="levels-grid" id="levels-grid"></div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div class="screen" id="screen-game">
+    <div class="game-header">
+      <div class="game-info">
+        <div class="info-badge score">⭐ <span id="game-score">0</span></div>
+        <div class="info-badge streak">🔥 <span id="game-streak">0</span></div>
+        <div class="info-badge lives">❤️ <span id="game-lives">3</span></div>
+        <div class="info-badge progress">📍 <span id="game-progress">1/10</span></div>
+      </div>
+      <button class="btn btn-ghost" onclick="quitGame()">✕ Выйти</button>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+    </div>
+
+    <div class="map-container">
+      <div class="map-stops" id="map-stops"></div>
+    </div>
+
+    <div class="question-card">
+      <div class="question-category" id="q-category">📚 Категория</div>
+      <div class="question-text" id="q-text">Вопрос загружается...</div>
+      <div class="question-hint" id="q-hint"></div>
+    </div>
+
+    <div class="answers-grid" id="answers-grid"></div>
+
+    <div class="explanation" id="explanation">
+      <div class="explanation-title">💡 Объяснение</div>
+      <div class="explanation-text" id="explanation-text"></div>
+    </div>
+
+    <div class="game-actions">
+      <button class="btn btn-secondary" id="btn-hint" onclick="useHint()">💡 Подсказка</button>
+      <button class="btn btn-primary" id="btn-check" onclick="checkAnswer()" disabled>Проверить ответ</button>
+      <button class="btn btn-primary" id="btn-next" onclick="nextQuestion()" style="display:none">Дальше →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS SCREEN -->
+  <div class="screen" id="screen-results">
+    <div class="results-card">
+      <div class="results-emoji" id="results-emoji">🎉</div>
+      <div class="results-title" id="results-title">Экспедиция завершена!</div>
+      <div class="results-subtitle" id="results-subtitle">Ты отлично справился!</div>
+      
+      <div class="results-stats">
+        <div class="result-stat">
+          <div class="result-stat-value" id="result-score">0</div>
+          <div class="result-stat-label">баллов</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-value" id="result-correct">0/0</div>
+          <div class="result-stat-label">правильно</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-value" id="result-streak">0</div>
+          <div class="result-stat-label">лучшая серия</div>
+        </div>
+        <div class="result-stat">
+          <div class="result-stat-value" id="result-time">0:00</div>
+          <div class="result-stat-label">время</div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button class="btn btn-primary" onclick="restartLevel()">🔄 Пройти ещё раз</button>
+        <button class="btn btn-secondary" onclick="showScreen('home')">🏠 На главную</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCYCLOPEDIA SCREEN -->
+  <div class="screen" id="screen-encyclopedia">
+    <div class="section-title">📖 Энциклопедия стран мира</div>
+    <p style="color: var(--text-dim); margin-bottom: 20px;">Изучай государства нашей планеты. В базе — крупнейшие страны всех континентов.</p>
+    
+    <div class="search-wrapper">
+      <input type="text" class="search-box" id="country-search" placeholder="Поиск страны или столицы..." oninput="filterCountries()">
+    </div>
+
+    <div class="categories-grid" id="continent-filters"></div>
+
+    <div class="encyclopedia-grid" id="countries-grid"></div>
+  </div>
+
+  <!-- ACHIEVEMENTS SCREEN -->
+  <div class="screen" id="screen-achievements">
+    <div class="section-title">🏆 Твои достижения</div>
+    <p style="color: var(--text-dim); margin-bottom: 20px;">Выполняй задания и открывай новые награды!</p>
+    <div class="achievements-grid" id="achievements-grid"></div>
+  </div>
+
+  <footer>
+    ГЕОКВЕСТ · Учимся замечать и понимать наш удивительный мир ✨
+  </footer>
+</div>
+
+<!-- Teacher Panel -->
+<div class="teacher-panel" id="teacher-panel">
+  <div class="teacher-header">
+    <div>
+      <div style="font-weight: 700;">⚙️ Пространство учителя</div>
+      <div style="font-size: 0.8rem; color: var(--text-dim);">Настрой игру под свой класс</div>
+    </div>
+    <button class="btn-icon" onclick="toggleTeacher()">✕</button>
+  </div>
+  <div class="teacher-body">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTeacherTab('add', this)">＋ Новый вопрос</button>
+      <button class="tab" onclick="switchTeacherTab('list', this)">📚 Мои вопросы</button>
+      <button class="tab" onclick="switchTeacherTab('settings', this)">🎛️ Настройки</button>
+    </div>
+
+    <div id="teacher-tab-add">
+      <div class="form-group">
+        <label class="form-label">Вопрос</label>
+        <textarea class="form-textarea" id="t-question" placeholder="Например: Какая самая длинная река в Африке?"></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Вариант A</label>
+        <input type="text" class="form-input" id="t-a" placeholder="Нил">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Вариант B</label>
+        <input type="text" class="form-input" id="t-b" placeholder="Амазонка">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Вариант C</label>
+        <input type="text" class="form-input" id="t-c" placeholder="Конго">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Вариант D</label>
+        <input type="text" class="form-input" id="t-d" placeholder="Замбези">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Правильный ответ</label>
+        <select class="form-select" id="t-correct">
+          <option value="0">A · Первый вариант</option>
+          <option value="1">B · Второй вариант</option>
+          <option value="2">C · Третий вариант</option>
+          <option value="3">D · Четвёртый вариант</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Категория</label>
+        <select class="form-select" id="t-category">
+          <option value="continents">Материки и океаны</option>
+          <option value="countries">Страны и столицы</option>
+          <option value="nature">Природа и климат</option>
+          <option value="russia">Россия</option>
+          <option value="population">Население</option>
+          <option value="economy">Хозяйство</option>
+          <option value="basics">Основы (1-4 класс)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Уровень сложности</label>
+        <select class="form-select" id="t-level">
+          <option value="1">1 — Юный исследователь (1-4 класс)</option>
+          <option value="2">2 — Открыватель (5-7 класс)</option>
+          <option value="3">3 — Знаток (8-9 класс)</option>
+          <option value="4">4 — Эксперт (10-11 класс)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Объяснение для класса</label>
+        <textarea class="form-textarea" id="t-explanation" placeholder="Почему этот ответ правильный?"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="addCustomQuestion()" style="width: 100%;">＋ Добавить вопрос</button>
+    </div>
+
+    <div id="teacher-tab-list" style="display:none;">
+      <div class="question-list" id="custom-questions-list"></div>
+      <button class="btn btn-secondary" onclick="resetQuestions()" style="width: 100%; margin-top: 16px;">↺ Вернуть исходные вопросы</button>
+    </div>
+
+    <div id="teacher-tab-settings" style="display:none;">
+      <div class="form-group">
+        <label class="form-label">Количество жизней</label>
+        <input type="number" class="form-input" id="t-lives" value="3" min="1" max="10">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Время на вопрос (сек, 0 = без ограничения)</label>
+        <input type="number" class="form-input" id="t-time" value="0" min="0" max="120">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Перемешивать вопросы</label>
+        <select class="form-select" id="t-shuffle">
+          <option value="yes">Да</option>
+          <option value="no">Нет</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="saveSettings()" style="width: 100%;">💾 Сохранить настройки</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ============ DATA ============
+const CATEGORIES = {
+  basics: { name: 'Основы', emoji: '🌱', color: '#4caf7d' },
+  continents: { name: 'Материки и океаны', emoji: '🌊', color: '#4fc3f7' },
+  countries: { name: 'Страны и столицы', emoji: '🏛️', color: '#f4d35e' },
+  nature: { name: 'Природа и климат', emoji: '🌿', color: '#66bb6a' },
+  russia: { name: 'Россия', emoji: '🇷🇺', color: '#ef5350' },
+  population: { name: 'Население', emoji: '👥', color: '#ab47bc' },
+  economy: { name: 'Хозяйство', emoji: '🏭', color: '#ff7043' }
+};
+
+// Большая база вопросов по школьной программе
+const DEFAULT_QUESTIONS = [
+  // === УРОВЕНЬ 1: 1-4 класс (Основы) ===
+  { q: "Сколько материков на Земле?", a: ["5", "6", "7", "8"], correct: 1, cat: "basics", level: 1, exp: "Материков (континентов) шесть: Евразия, Африка, Северная Америка, Южная Америка, Австралия и Антарктида." },
+  { q: "Какой океан самый большой?", a: ["Атлантический", "Индийский", "Тихий", "Северный Ледовитый"], correct: 2, cat: "continents", level: 1, exp: "Тихий океан — самый большой: он занимает около трети всей поверхности Земли." },
+  { q: "На каком материке живут кенгуру?", a: ["Африка", "Южная Америка", "Австралия", "Евразия"], correct: 2, cat: "continents", level: 1, exp: "Австралия — самый маленький материк, её символ — кенгуру." },
+  { q: "Какая планета наша планета?", a: ["Марс", "Венера", "Земля", "Юпитер"], correct: 2, cat: "basics", level: 1, exp: "Мы живём на планете Земля — третьей от Солнца." },
+  { q: "Сколько сторон горизонта?", a: ["2", "3", "4", "5"], correct: 2, cat: "basics", level: 1, exp: "Четыре основные стороны горизонта: север, юг, запад, восток." },
+  { q: "Что изображают на карте зелёным цветом?", a: ["Воду", "Горы", "Равнины и низменности", "Пустыни"], correct: 2, cat: "basics", level: 1, exp: "На физических картах зелёным цветом показывают низменности и равнины." },
+  { q: "Какой материк самый холодный?", a: ["Евразия", "Северная Америка", "Антарктида", "Австралия"], correct: 2, cat: "continents", level: 1, exp: "Антарктида — самый холодный материк, покрытый ледником." },
+  { q: "Как называется наша страна?", a: ["Россия", "Русь", "Российская Империя", "СССР"], correct: 0, cat: "russia", level: 1, exp: "Наша страна официально называется Российская Федерация, или Россия." },
+  { q: "Какая фигура похожа на Землю?", a: ["Квадрат", "Шар", "Куб", "Треугольник"], correct: 1, cat: "basics", level: 1, exp: "Земля имеет форму шара (точнее — геоида, слегка сплюснутого у полюсов)." },
+  { q: "Что больше: материк или океан?", a: ["Материк", "Океан", "Одинаковы", "Зависит от материка"], correct: 1, cat: "basics", level: 1, exp: "Мировой океан занимает 71% поверхности Земли — он больше всех материков вместе." },
+  { q: "Как называется модель Земли?", a: ["Карта", "Глобус", "План", "Атлас"], correct: 1, cat: "basics", level: 1, exp: "Глобус — это точная уменьшенная модель Земли в форме шара." },
+  { q: "Где живёт белый медведь?", a: ["Антарктида", "Арктика (Северный полюс)", "Австралия", "Африка"], correct: 1, cat: "nature", level: 1, exp: "Белые медведи живут в Арктике, а пингвины — в Антарктиде. Не путай!" },
+  { q: "Сколько океанов на Земле?", a: ["3", "4", "5", "6"], correct: 1, cat: "continents", level: 1, exp: "Четыре океана: Тихий, Атлантический, Индийский и Северный Ледовитый." },
+  { q: "Какой материк самый большой?", a: ["Африка", "Северная Америка", "Евразия", "Антарктида"], correct: 2, cat: "continents", level: 1, exp: "Евразия — самый большой материк. Здесь находятся Европа и Азия." },
+  { q: "Столица России?", a: ["Санкт-Петербург", "Москва", "Новосибирск", "Казань"], correct: 1, cat: "russia", level: 1, exp: "Москва — столица России, главный город страны." },
+
+  // === УРОВЕНЬ 2: 5-7 класс ===
+  { q: "Какая самая длинная река в мире?", a: ["Амазонка", "Нил", "Янцзы", "Миссисипи"], correct: 1, cat: "nature", level: 2, exp: "Нил — около 6670 км. Хотя некоторые учёные считают самой длинной Амазонку." },
+  { q: "Какой материк пересекается всеми длиннотами?", a: ["Евразия", "Африка", "Южная Америка", "Антарктида"], correct: 1, cat: "continents", level: 2, exp: "Африка — единственный материк, который пересекается и нулевым меридианом, и экватором, и всеми длиннотами (если считать через полюса)." },
+  { q: "Самое глубокое озеро мира?", a: ["Каспийское море", "Виктория", "Байкал", "Танганьика"], correct: 2, cat: "nature", level: 2, exp: "Байкал — самое глубокое озеро (1642 м) и содержит 20% пресной воды планеты." },
+  { q: "Столица Франции?", a: ["Лион", "Марсель", "Париж", "Берлин"], correct: 2, cat: "countries", level: 2, exp: "Париж — столица Франции, город на реке Сена." },
+  { q: "Какой океан самый маленький?", a: ["Индийский", "Атлантический", "Северный Ледовитый", "Тихий"], correct: 2, cat: "continents", level: 2, exp: "Северный Ледовитый океан — самый маленький и самый холодный." },
+  { q: "Высочайшая вершина мира?", a: ["К2", "Канченджанга", "Эверест (Джомолунгма)", "Эльбрус"], correct: 2, cat: "nature", level: 2, exp: "Эверест (Джомолунгма) — 8848 м, высшая точка планеты в Гималаях." },
+  { q: "Столица Японии?", a: ["Киото", "Осака", "Токио", "Хиросима"], correct: 2, cat: "countries", level: 2, exp: "Токио — столица Японии, один из крупнейших мегаполисов мира." },
+  { q: "Какой пролив разделяет Евразию и Северную Америку?", a: ["Гибралтарский", "Берингов", "Магелланов", "Дрейка"], correct: 1, cat: "continents", level: 2, exp: "Берингов пролив разделяет Россию и США, Азию и Америку." },
+  { q: "Самая большая пустыня мира?", a: ["Гоби", "Калахари", "Сахара", "Каракумы"], correct: 2, cat: "nature", level: 2, exp: "Сахара — крупнейшая жаркая пустыня (9,2 млн км²). Но самая большая пустыня вообще — Антарктида!" },
+  { q: "Столица Австралии?", a: ["Сидней", "Мельбурн", "Канберра", "Перт"], correct: 2, cat: "countries", level: 2, exp: "Канберра — столица Австралии, а не Сидней, как часто думают!" },
+  { q: "Какая самая длинная горная цепь?", a: ["Гималаи", "Альпы", "Анды", "Урал"], correct: 2, cat: "nature", level: 2, exp: "Анды — около 7240 км, тянутся вдоль западного побережья Южной Америки." },
+  { q: "Столица Бразилии?", a: ["Рио-де-Жанейро", "Сан-Паулу", "Бразилиа", "Сальвадор"], correct: 2, cat: "countries", level: 2, exp: "Бразилиа — специально построенная столица с 1960 года." },
+  { q: "Какой водопад самый высокий?", a: ["Ниагарский", "Виктория", "Анхель", "Игуасу"], correct: 2, cat: "nature", level: 2, exp: "Анхель в Венесуэле — 979 м, самый высокий водопад мира." },
+  { q: "Столица Египта?", a: ["Александрия", "Каир", "Луксор", "Гиза"], correct: 1, cat: "countries", level: 2, exp: "Каир — столица Египта, крупнейший город Африки." },
+  { q: "Крупнейший остров мира?", a: ["Мадагаскар", "Борнео", "Гренландия", "Новая Гвинея"], correct: 2, cat: "continents", level: 2, exp: "Гренландия — крупнейший остров (2,1 млн км²), принадлежит Дании." },
+  { q: "В какой части света находится Россия?", a: ["Европа", "Азия", "Евразия (и в Европе, и в Азии)", "Америка"], correct: 2, cat: "russia", level: 2, exp: "Россия расположена в двух частях света: европейской и азиатской." },
+  { q: "Какое озеро самое большое по площади?", a: ["Байкал", "Каспийское море", "Виктория", "Верхнее"], correct: 1, cat: "nature", level: 2, exp: "Каспийское море — крупнейшее озеро мира (371 000 км²), хотя и называется морем." },
+  { q: "Столица Германии?", a: ["Мюнхен", "Берлин", "Гамбург", "Франкфурт"], correct: 1, cat: "countries", level: 2, exp: "Берлин — столица Германии, объединённой в 1990 году." },
+  { q: "Какой вулкан самый высокий?", a: ["Везувий", "Килиманджаро", "Охос-дель-Саладо", "Эверест"], correct: 2, cat: "nature", level: 2, exp: "Охос-дель-Саладо (6893 м) — самый высокий вулкан, в Андах на границе Чили и Аргентины." },
+  { q: "Столица Китая?", a: ["Шанхай", "Пекин", "Гуанчжоу", "Сиань"], correct: 1, cat: "countries", level: 2, exp: "Пекин (Бэйцзин — «Северная столица») — столица КНР." },
+  { q: "Какая река самая полноводная?", a: ["Нил", "Миссисипи", "Амазонка", "Конго"], correct: 2, cat: "nature", level: 2, exp: "Амазонка — самая полноводная река, её бассейн больше площади Австралии." },
+  { q: "Столица Италии?", a: ["Милан", "Рим", "Флоренция", "Венеция"], correct: 1, cat: "countries", level: 2, exp: "Рим — «Вечный город», столица Италии." },
+  { q: "Какой материк омывается всеми четырьмя океанами?", a: ["Африка", "Евразия", "Антарктида", "Северная Америка"], correct: 1, cat: "continents", level: 2, exp: "Евразия омывается Тихим, Атлантическим, Индийским и Северным Ледовитым океанами." },
+  { q: "Столица Индии?", a: ["Мумбаи", "Дели (Нью-Дели)", "Калькутта", "Бангалор"], correct: 1, cat: "countries", level: 2, exp: "Нью-Дели — столица Индии, часть мегаполиса Дели." },
+  { q: "Самое большое государство мира по площади?", a: ["Канада", "Китай", "США", "Россия"], correct: 3, cat: "countries", level: 2, exp: "Россия — 17,1 млн км², крупнейшая страна мира." },
+
+  // === УРОВЕНЬ 3: 8-9 класс ===
+  { q: "Сколько стран в мире примерно?", a: ["120", "150", "195", "250"], correct: 2, cat: "countries", level: 3, exp: "В мире около 195 признанных государств, из них 193 — члены ООН." },
+  { q: "Столица Канады?", a: ["Торонто", "Ванкувер", "Оттава", "Монреаль"], correct: 2, cat: "countries", level: 3, exp: "Оттава — столица Канады, а не Торонто, как часто думают." },
+  { q: "Какая страна самая населённая?", a: ["Китай", "Индия", "США", "Индонезия"], correct: 1, cat: "population", level: 3, exp: "С 2023 года Индия обогнала Китай по численности населения — более 1,4 млрд человек." },
+  { q: "Столица Турции?", a: ["Стамбул", "Анкара", "Измир", "Бурса"], correct: 1, cat: "countries", level: 3, exp: "Анкара — столица Турции с 1923 года, а не Стамбул." },
+  { q: "Какая страна не имеет выхода к морю?", a: ["Франция", "Монголия", "Бразилия", "Япония"], correct: 1, cat: "countries", level: 3, exp: "Монголия — внутриконтинентальная страна, окружённая Россией и Китаем." },
+  { q: "Столица Аргентины?", a: ["Сантьяго", "Буэнос-Айрес", "Лима", "Богота"], correct: 1, cat: "countries", level: 3, exp: "Буэнос-Айрес — «хороший воздух», столица Аргентины." },
+  { q: "Какой тип климата в Западной Европе?", a: ["Арктический", "Умеренно-морской", "Муссонный", "Экваториальный"], correct: 1, cat: "nature", level: 3, exp: "Умеренный морской климат формируется под влиянием Атлантики и тёплого течения Гольфстрим." },
+  { q: "Столица Казахстана?", a: ["Алматы", "Астана", "Шымкент", "Караганда"], correct: 1, cat: "countries", level: 3, exp: "Астана — столица Казахстана с 1997 года (в 2019-2022 называлась Нур-Султан)." },
+  { q: "Какая страна крупнейший экспортёр нефти?", a: ["Россия", "Саудовская Аравия", "США", "Ирак"], correct: 1, cat: "economy", level: 3, exp: "Саудовская Аравия — крупнейший экспортёр нефти, хотя США и Россия тоже в топе." },
+  { q: "Столица ЮАР?", a: ["Йоханнесбург", "Кейптаун", "Претория", "Дурбан"], correct: 2, cat: "countries", level: 3, exp: "У ЮАР три столицы: Претория (адм.), Кейптаун (законод.), Блумфонтейн (судебная)." },
+  { q: "Какой залив самый большой в мире?", a: ["Мексиканский", "Бенгальский", "Персидский", "Гвинейский"], correct: 1, cat: "continents", level: 3, exp: "Бенгальский залив — крупнейший (2,17 млн км²), в Индийском океане." },
+  { q: "Столица Швейцарии?", a: ["Цюрих", "Женева", "Берн", "Базель"], correct: 2, cat: "countries", level: 3, exp: "Берн — фактическая столица Швейцарии (де-юре столицы нет)." },
+  { q: "Какая страна имеет больше всего часовых зон?", a: ["Россия", "США", "Китай", "Франция"], correct: 3, cat: "countries", level: 3, exp: "Франция — 12 часовых зон благодаря заморским территориям! Россия — 11." },
+  { q: "Столица Новой Зеландии?", a: ["Окленд", "Веллингтон", "Крайстчерч", "Гамильтон"], correct: 1, cat: "countries", level: 3, exp: "Веллингтон — самая южная столица мира." },
+  { q: "Какое течение делает Европу теплее?", a: ["Куросио", "Гольфстрим", "Лабрадорское", "Перуанское"], correct: 1, cat: "nature", level: 3, exp: "Гольфстрим — тёплое течение, благодаря которому в Европе мягкие зимы." },
+  { q: "Столица Мьянмы?", a: ["Янгон", "Нейпьидо", "Мандалай", "Бангкок"], correct: 1, cat: "countries", level: 3, exp: "Нейпьидо — новая столица Мьянмы с 2006 года." },
+  { q: "Какая страна самая густонаселённая?", a: ["Индия", "Монако", "Сингапур", "Бангладеш"], correct: 1, cat: "population", level: 3, exp: "Монако — около 26 000 чел/км², самая высокая плотность населения." },
+  { q: "Столица Марокко?", a: ["Касабланка", "Рабат", "Марракеш", "Фес"], correct: 1, cat: "countries", level: 3, exp: "Рабат — столица Марокко, а не Касабланка." },
+  { q: "Какой канал соединяет Средиземное и Красное моря?", a: ["Панамский", "Суэцкий", "Кильский", "Коринфский"], correct: 1, cat: "nature", level: 3, exp: "Суэцкий канал в Египте открыт в 1869 году, длина 193 км." },
+  { q: "Столица Танзании?", a: ["Дар-эс-Салам", "Додома", "Занзибар", "Аруша"], correct: 1, cat: "countries", level: 3, exp: "Додома — официальная столица с 1974 года, хотя многие функции ещё в Дар-эс-Саламе." },
+  { q: "Какая страна крупнейший производитель кофе?", a: ["Колумбия", "Вьетнам", "Бразилия", "Эфиопия"], correct: 2, cat: "economy", level: 3, exp: "Бразилия — №1 в мире по производству кофе уже 150 лет." },
+  { q: "Столица Эфиопии?", a: ["Найроби", "Аддис-Абеба", "Хартум", "Кампала"], correct: 1, cat: "countries", level: 3, exp: "Аддис-Абеба — «новый цветок», столица Эфиопии и штаб-квартира АС." },
+  { q: "Какое озеро самое глубокое в Африке?", a: ["Виктория", "Чад", "Танганьика", "Ньяса"], correct: 2, cat: "nature", level: 3, exp: "Танганьика — 1470 м, второе по глубине озеро мира после Байкала." },
+  { q: "Столица Шри-Ланки?", a: ["Коломбо", "Шри-Джаяварденепура-Котте", "Канди", "Галле"], correct: 1, cat: "countries", level: 3, exp: "Шри-Джаяварденепура-Котте — официальная столица, Коломбо — коммерческий центр." },
+  { q: "Какая страна имеет самую длинную береговую линию?", a: ["Россия", "Индонезия", "Канада", "Австралия"], correct: 2, cat: "countries", level: 3, exp: "Канада — 202 080 км береговой линии, больше всех в мире." },
+
+  // === УРОВЕНЬ 4: 10-11 класс (ОГЭ/ЕГЭ) ===
+  { q: "Какая страна является крупнейшим производителем алюминия?", a: ["Россия", "Китай", "Канада", "Австралия"], correct: 1, cat: "economy", level: 4, exp: "Китай производит более 50% мирового алюминия." },
+  { q: "Столица Бутана?", a: ["Тхимпху", "Паро", "Пхунчолинг", "Бумтанг"], correct: 0, cat: "countries", level: 4, exp: "Тхимпху — единственная столица в мире без светофоров!" },
+  { q: "Какой тип воспроизводства населения характерен для Германии?", a: ["Первый (традиционный)", "Второй (современный)", "Переходный", "Аграрный"], correct: 1, cat: "population", level: 4, exp: "Для Германии характерен второй тип: низкая рождаемость, низкая смертность, депопуляция." },
+  { q: "В какой стране находится исток Амазонки?", a: ["Бразилия", "Перу", "Колумбия", "Эквадор"], correct: 1, cat: "nature", level: 4, exp: "Исток Амазонки — в Перу, в Андах, на высоте более 5000 м." },
+  { q: "Столица Мьянмы была перенесена в:", a: ["2001", "2006", "2010", "2015"], correct: 1, cat: "countries", level: 4, exp: "В 2006 году столица перенесена из Янгона в Нейпьидо." },
+  { q: "Какая страна лидирует по запасам пресной воды?", a: ["Россия", "Канада", "Бразилия", "США"], correct: 2, cat: "nature", level: 4, exp: "Бразилия — около 8% мировых запасов пресной воды (бассейн Амазонки)." },
+  { q: "Столица Палау?", a: ["Малакал", "Нгерулмуд", "Корор", "Аираи"], correct: 1, cat: "countries", level: 4, exp: "Нгерулмуд — одна из наименее населённых столиц мира." },
+  { q: "Какая отрасль является основой экономики Саудовской Аравии?", a: ["Сельское хозяйство", "Туризм", "Нефтяная промышленность", "IT"], correct: 2, cat: "economy", level: 4, exp: "Нефть даёт около 50% ВВП и 70% экспортных доходов Саудовской Аравии." },
+  { q: "Какой город является финансовым центром мира?", a: ["Лондон", "Нью-Йорк", "Оба", "Токио"], correct: 2, cat: "economy", level: 4, exp: "И Лондон, и Нью-Йорк — главные финансовые центры, наряду с Токио и Гонконгом." },
+  { q: "Столица Кот-д'Ивуара?", a: ["Абиджан", "Ямусукро", "Буаке", "Корхого"], correct: 1, cat: "countries", level: 4, exp: "Ямусукро — политическая столица с 1983, Абиджан — экономический центр." },
+  { q: "Какая страна крупнейший экспортёр риса?", a: ["Китай", "Индия", "Таиланд", "Вьетнам"], correct: 1, cat: "economy", level: 4, exp: "Индия — крупнейший экспортёр риса, хотя Китай — крупнейший производитель." },
+  { q: "В какой стране находится город Тимбукту?", a: ["Чад", "Мали", "Нигер", "Сенегал"], correct: 1, cat: "countries", level: 4, exp: "Тимбукту — исторический город в Мали, объект ЮНЕСКО." },
+  { q: "Какой пролив отделяет Великобританию от Франции?", a: ["Ла-Манш", "Па-де-Кале", "Дуврский", "Все перечисленные"], correct: 3, cat: "continents", level: 4, exp: "Па-де-Кале — самая узкая часть Ла-Манша, её также называют Дуврским проливом." },
+  { q: "Столица Кирибати?", a: ["Тарава", "Байрики", "Южная Тарава", "Все варианты верны"], correct: 3, cat: "countries", level: 4, exp: "Тарава — атолл, Байрики — деревня на нём, Южная Тарава — административный район. Все связаны." },
+  { q: "Какая страна первой ввела метрическую систему?", a: ["Англия", "Германия", "Франция", "Россия"], correct: 2, cat: "economy", level: 4, exp: "Франция ввела метрическую систему в 1795 году во время Великой революции." },
+  { q: "Столица Науру?", a: ["Ярен", "Науру не имеет официальной столицы", "Айво", "Денигомоду"], correct: 1, cat: "countries", level: 4, exp: "Науру — одно из немногих государств без официальной столицы." },
+  { q: "Какая страна крупнейший производитель пшеницы?", a: ["США", "Китай", "Россия", "Индия"], correct: 1, cat: "economy", level: 4, exp: "Китай — крупнейший производитель пшеницы, Россия — крупнейший экспортёр." },
+  { q: "Столица Суринама?", a: ["Лейла", "Парамарибо", "Никкери", "Брокопондо"], correct: 1, cat: "countries", level: 4, exp: "Парамарибо — столица Суринама, единственная голландскоязычная страна в Америке." },
+  { q: "Какой регион мира имеет наибольшую долю городского населения?", a: ["Европа", "Северная Америка", "Австралия и Океания", "Латинская Америка"], correct: 1, cat: "population", level: 4, exp: "Северная Америка — около 82% городского населения, самый урбанизированный регион." },
+  { q: "Столица Белиза?", a: ["Белиз-Сити", "Бельмопан", "Сан-Игнасио", "Орандж-Уок"], correct: 1, cat: "countries", level: 4, exp: "Бельмопан — столица с 1970 года, после урагана, разрушившего Белиз-Сити." },
+  { q: "Какая страна имеет наибольшее число островов?", a: ["Индонезия", "Филиппины", "Швеция", "Финляндия"], correct: 2, cat: "countries", level: 4, exp: "Швеция — около 267 570 островов, больше всех в мире!" },
+  { q: "Столица Того?", a: ["Аккра", "Ломе", "Абиджан", "Конакри"], correct: 1, cat: "countries", level: 4, exp: "Ломе — столица Того, на берегу Гвинейского залива." },
+  { q: "Какая страна лидирует по производству электроэнергии из ГЭС?", a: ["Китай", "Бразилия", "Канада", "США"], correct: 0, cat: "economy", level: 4, exp: "Китай — №1 в мире по гидроэнергетике, благодаря плотине «Три ущелья»." },
+  { q: "Столица Маврикия?", a: ["Порт-Луи", "Кюрпип", "Вакоа-Феникс", "Роз-Хилл"], correct: 0, cat: "countries", level: 4, exp: "Порт-Луи — столица Маврикия, названа в честь короля Людовика XV." },
+  { q: "Какая страна имеет наибольшее число соседей?", a: ["Россия", "Китай", "Германия", "Бразилия"], correct: 1, cat: "countries", level: 4, exp: "Китай граничит с 14 государствами, столько же у России." }
+];
+
+// Энциклопедия стран (крупнейшие страны мира)
+const COUNTRIES = [
+  { name: "Россия", capital: "Москва", flag: "🇷🇺", continent: "Евразия", pop: "146 млн" },
+  { name: "Канада", capital: "Оттава", flag: "🇨🇦", continent: "Сев. Америка", pop: "40 млн" },
+  { name: "США", capital: "Вашингтон", flag: "🇺🇸", continent: "Сев. Америка", pop: "335 млн" },
+  { name: "Китай", capital: "Пекин", flag: "🇨🇳", continent: "Евразия", pop: "1,4 млрд" },
+  { name: "Бразилия", capital: "Бразилиа", flag: "🇧🇷", continent: "Юж. Америка", pop: "216 млн" },
+  { name: "Австралия", capital: "Канберра", flag: "🇦🇺", continent: "Австралия", pop: "27 млн" },
+  { name: "Индия", capital: "Нью-Дели", flag: "🇮🇳", continent: "Евразия", pop: "1,44 млрд" },
+  { name: "Аргентина", capital: "Буэнос-Айрес", flag: "🇦🇷", continent: "Юж. Америка", pop: "46 млн" },
+  { name: "Казахстан", capital: "Астана", flag: "🇰🇿", continent: "Евразия", pop: "20 млн" },
+  { name: "Алжир", capital: "Алжир", flag: "🇩🇿", continent: "Африка", pop: "45 млн" },
+  { name: "ДР Конго", capital: "Киншаса", flag: "🇨🇩", continent: "Африка", pop: "102 млн" },
+  { name: "Саудовская Аравия", capital: "Эр-Рияд", flag: "🇸🇦", continent: "Евразия", pop: "36 млн" },
+  { name: "Мексика", capital: "Мехико", flag: "🇲🇽", continent: "Сев. Америка", pop: "128 млн" },
+  { name: "Индонезия", capital: "Джакарта", flag: "🇮🇩", continent: "Евразия", pop: "278 млн" },
+  { name: "Судан", capital: "Хартум", flag: "🇸🇩", continent: "Африка", pop: "48 млн" },
+  { name: "Ливия", capital: "Триполи", flag: "🇱🇾", continent: "Африка", pop: "7 млн" },
+  { name: "Иран", capital: "Тегеран", flag: "🇮🇷", continent: "Евразия", pop: "88 млн" },
+  { name: "Монголия", capital: "Улан-Батор", flag: "🇲🇳", continent: "Евразия", pop: "3,4 млн" },
+  { name: "Перу", capital: "Лима", flag: "🇵🇪", continent: "Юж. Америка", pop: "34 млн" },
+  { name: "Чад", capital: "Нджамена", flag: "🇹🇩", continent: "Африка", pop: "18 млн" },
+  { name: "Нигер", capital: "Ниамей", flag: "🇳🇪", continent: "Африка", pop: "27 млн" },
+  { name: "Ангола", capital: "Луанда", flag: "🇦🇴", continent: "Африка", pop: "36 млн" },
+  { name: "Мали", capital: "Бамако", flag: "🇲🇱", continent: "Африка", pop: "23 млн" },
+  { name: "ЮАР", capital: "Претория", flag: "🇿🇦", continent: "Африка", pop: "60 млн" },
+  { name: "Колумбия", capital: "Богота", flag: "🇨🇴", continent: "Юж. Америка", pop: "52 млн" },
+  { name: "Эфиопия", capital: "Аддис-Абеба", flag: "🇪🇹", continent: "Африка", pop: "126 млн" },
+  { name: "Боливия", capital: "Сукре", flag: "🇧🇴", continent: "Юж. Америка", pop: "12 млн" },
+  { name: "Мавритания", capital: "Нуакшот", flag: "🇲🇷", continent: "Африка", pop: "4,7 млн" },
+  { name: "Египет", capital: "Каир", flag: "🇪🇬", continent: "Африка", pop: "110 млн" },
+  { name: "Танзания", capital: "Додома", flag: "🇹🇿", continent: "Африка", pop: "65 млн" },
+  { name: "Нигерия", capital: "Абуджа", flag: "🇳🇬", continent: "Африка", pop: "223 млн" },
+  { name: "Венесуэла", capital: "Каракас", flag: "🇻🇪", continent: "Юж. Америка", pop: "28 млн" },
+  { name: "Пакистан", capital: "Исламабад", flag: "🇵🇰", continent: "Евразия", pop: "240 млн" },
+  { name: "Мозамбик", capital: "Мапуту", flag: "🇲🇿", continent: "Африка", pop: "33 млн" },
+  { name: "Турция", capital: "Анкара", flag: "🇹🇷", continent: "Евразия", pop: "85 млн" },
+  { name: "Чили", capital: "Сантьяго", flag: "🇨🇱", continent: "Юж. Америка", pop: "19 млн" },
+  { name: "Замбия", capital: "Лусака", flag: "🇿🇲", continent: "Африка", pop: "20 млн" },
+  { name: "Марокко", capital: "Рабат", flag: "🇲🇦", continent: "Африка", pop: "37 млн" },
+  { name: "Франция", capital: "Париж", flag: "🇫🇷", continent: "Евразия", pop: "68 млн" },
+  { name: "Германия", capital: "Берлин", flag: "🇩🇪", continent: "Евразия", pop: "84 млн" },
+  { name: "Испания", capital: "Мадрид", flag: "🇪🇸", continent: "Евразия", pop: "48 млн" },
+  { name: "Таиланд", capital: "Бангкок", flag: "🇹🇭", continent: "Евразия", pop: "72 млн" },
+  { name: "Япония", capital: "Токио", flag: "🇯🇵", continent: "Евразия", pop: "124 млн" },
+  { name: "Вьетнам", capital: "Ханой", flag: "🇻🇳", continent: "Евразия", pop: "99 млн" },
+  { name: "Малайзия", capital: "Куала-Лумпур", flag: "🇲🇾", continent: "Евразия", pop: "34 млн" },
+  { name: "Новая Зеландия", capital: "Веллингтон", flag: "🇳🇿", continent: "Австралия", pop: "5,2 млн" },
+  { name: "Италия", capital: "Рим", flag: "🇮🇹", continent: "Евразия", pop: "59 млн" },
+  { name: "Великобритания", capital: "Лондон", flag: "🇬🇧", continent: "Евразия", pop: "67 млн" },
+  { name: "Греция", capital: "Афины", flag: "🇬🇷", continent: "Евразия", pop: "10 млн" },
+  { name: "Португалия", capital: "Лиссабон", flag: "🇵🇹", continent: "Евразия", pop: "10 млн" },
+  { name: "Швеция", capital: "Стокгольм", flag: "🇸🇪", continent: "Евразия", pop: "10 млн" },
+  { name: "Норвегия", capital: "Осло", flag: "🇳🇴", continent: "Евразия", pop: "5,5 млн" },
+  { name: "Финляндия", capital: "Хельсинки", flag: "🇫🇮", continent: "Евразия", pop: "5,5 млн" },
+  { name: "Польша", capital: "Варшава", flag: "🇵🇱", continent: "Евразия", pop: "37 млн" },
+  { name: "Украина", capital: "Киев", flag: "🇺🇦", continent: "Евразия", pop: "37 млн" },
+  { name: "Румыния", capital: "Бухарест", flag: "🇷🇴", continent: "Евразия", pop: "19 млн" },
+  { name: "Венгрия", capital: "Будапешт", flag: "🇭🇺", continent: "Евразия", pop: "9,6 млн" },
+  { name: "Чехия", capital: "Прага", flag: "🇨🇿", continent: "Евразия", pop: "10,8 млн" },
+  { name: "Австрия", capital: "Вена", flag: "🇦🇹", continent: "Евразия", pop: "9,1 млн" },
+  { name: "Швейцария", capital: "Берн", flag: "🇨🇭", continent: "Евразия", pop: "8,8 млн" },
+  { name: "Нидерланды", capital: "Амстердам", flag: "🇳🇱", continent: "Евразия", pop: "17,8 млн" },
+  { name: "Бельгия", capital: "Брюссель", flag: "🇧🇪", continent: "Евразия", pop: "11,7 млн" },
+  { name: "Дания", capital: "Копенгаген", flag: "🇩🇰", continent: "Евразия", pop: "5,9 млн" },
+  { name: "Ирландия", capital: "Дублин", flag: "🇮🇪", continent: "Евразия", pop: "5,1 млн" },
+  { name: "Исландия", capital: "Рейкьявик", flag: "🇮🇸", continent: "Евразия", pop: "380 тыс" },
+  { name: "Куба", capital: "Гавана", flag: "🇨🇺", continent: "Сев. Америка", pop: "11 млн" },
+  { name: "Ямайка", capital: "Кингстон", flag: "🇯🇲", continent: "Сев. Америка", pop: "2,8 млн" },
+  { name: "Панама", capital: "Панама", flag: "🇵🇦", continent: "Сев. Америка", pop: "4,4 млн" },
+  { name: "Кения", capital: "Найроби", flag: "🇰🇪", continent: "Африка", pop: "55 млн" },
+  { name: "Гана", capital: "Аккра", flag: "🇬🇭", continent: "Африка", pop: "34 млн" },
+  { name: "Сенегал", capital: "Дакар", flag: "🇸🇳", continent: "Африка", pop: "17 млн" },
+  { name: "Тунис", capital: "Тунис", flag: "🇹🇳", continent: "Африка", pop: "12 млн" },
+  { name: "Мадагаскар", capital: "Антананариву", flag: "🇲🇬", continent: "Африка", pop: "30 млн" },
+  { name: "Уганда", capital: "Кампала", flag: "🇺🇬", continent: "Африка", pop: "48 млн" },
+  { name: "Зимбабве", capital: "Хараре", flag: "🇿🇼", continent: "Африка", pop: "16 млн" },
+  { name: "Ботсвана", capital: "Габороне", flag: "🇧🇼", continent: "Африка", pop: "2,6 млн" },
+  { name: "Намибия", capital: "Виндхук", flag: "🇳🇦", continent: "Африка", pop: "2,6 млн" },
+  { name: "Эквадор", capital: "Кито", flag: "🇪🇨", continent: "Юж. Америка", pop: "18 млн" },
+  { name: "Уругвай", capital: "Монтевидео", flag: "🇺🇾", continent: "Юж. Америка", pop: "3,4 млн" },
+  { name: "Парагвай", capital: "Асунсьон", flag: "🇵🇾", continent: "Юж. Америка", pop: "6,8 млн" },
+  { name: "Гайана", capital: "Джорджтаун", flag: "🇬🇾", continent: "Юж. Америка", pop: "810 тыс" },
+  { name: "Суринам", capital: "Парамарибо", flag: "🇸🇷", continent: "Юж. Америка", pop: "620 тыс" },
+  { name: "Непал", capital: "Катманду", flag: "🇳🇵", continent: "Евразия", pop: "30 млн" },
+  { name: "Бутан", capital: "Тхимпху", flag: "🇧🇹", continent: "Евразия", pop: "780 тыс" },
+  { name: "Бангладеш", capital: "Дакка", flag: "🇧🇩", continent: "Евразия", pop: "173 млн" },
+  { name: "Шри-Ланка", capital: "Шри-Джаяварденепура-Котте", flag: "🇱🇰", continent: "Евразия", pop: "22 млн" },
+  { name: "Мьянма", capital: "Нейпьидо", flag: "🇲🇲", continent: "Евразия", pop: "54 млн" },
+  { name: "Камбоджа", capital: "Пномпень", flag: "🇰🇭", continent: "Евразия", pop: "17 млн" },
+  { name: "Лаос", capital: "Вьентьян", flag: "🇱🇦", continent: "Евразия", pop: "7,5 млн" },
+  { name: "Филиппины", capital: "Манила", flag: "🇵🇭", continent: "Евразия", pop: "117 млн" },
+  { name: "КНДР", capital: "Пхеньян", flag: "🇰🇵", continent: "Евразия", pop: "26 млн" },
+  { name: "Республика Корея", capital: "Сеул", flag: "🇰🇷", continent: "Евразия", pop: "52 млн" },
+  { name: "Израиль", capital: "Иерусалим", flag: "🇮🇱", continent: "Евразия", pop: "9,8 млн" },
+  { name: "ОАЭ", capital: "Абу-Даби", flag: "🇦🇪", continent: "Евразия", pop: "9,4 млн" },
+  { name: "Катар", capital: "Доха", flag: "🇶🇦", continent: "Евразия", pop: "2,7 млн" },
+  { name: "Иордания", capital: "Амман", flag: "🇯🇴", continent: "Евразия", pop: "11 млн" },
+  { name: "Ливан", capital: "Бейрут", flag: "🇱🇧", continent: "Евразия", pop: "5,4 млн" },
+  { name: "Грузия", capital: "Тбилиси", flag: "🇬🇪", continent: "Евразия", pop: "3,7 млн" },
+  { name: "Армения", capital: "Ереван", flag: "🇦🇲", continent: "Евразия", pop: "2,8 млн" },
+  { name: "Азербайджан", capital: "Баку", flag: "🇦🇿", continent: "Евразия", pop: "10 млн" },
+  { name: "Узбекистан", capital: "Ташкент", flag: "🇺🇿", continent: "Евразия", pop: "36 млн" },
+  { name: "Туркменистан", capital: "Ашхабад", flag: "🇹🇲", continent: "Евразия", pop: "6,4 млн" },
+  { name: "Таджикистан", capital: "Душанбе", flag: "🇹🇯", continent: "Евразия", pop: "10 млн" },
+  { name: "Киргизия", capital: "Бишкек", flag: "🇰🇬", continent: "Евразия", pop: "7 млн" },
+  { name: "Эстония", capital: "Таллин", flag: "🇪🇪", continent: "Евразия", pop: "1,3 млн" },
+  { name: "Латвия", capital: "Рига", flag: "🇱🇻", continent: "Евразия", pop: "1,8 млн" },
+  { name: "Литва", capital: "Вильнюс", flag: "🇱🇹", continent: "Евразия", pop: "2,8 млн" },
+  { name: "Беларусь", capital: "Минск", flag: "🇧🇾", continent: "Евразия", pop: "9,2 млн" },
+  { name: "Молдова", capital: "Кишинёв", flag: "🇲🇩", continent: "Евразия", pop: "2,5 млн" },
+  { name: "Болгария", capital: "София", flag: "🇧🇬", continent: "Евразия", pop: "6,5 млн" },
+  { name: "Сербия", capital: "Белград", flag: "🇷🇸", continent: "Евразия", pop: "6,6 млн" },
+  { name: "Хорватия", capital: "Загреб", flag: "🇭🇷", continent: "Евразия", pop: "3,8 млн" },
+  { name: "Албания", capital: "Тирана", flag: "🇦🇱", continent: "Евразия", pop: "2,8 млн" },
+  { name: "Северная Македония", capital: "Скопье", flag: "🇲🇰", continent: "Евразия", pop: "1,8 млн" },
+  { name: "Черногория", capital: "Подгорица", flag: "🇲🇪", continent: "Евразия", pop: "620 тыс" },
+  { name: "Словения", capital: "Любляна", flag: "🇸🇮", continent: "Евразия", pop: "2,1 млн" },
+  { name: "Словакия", capital: "Братислава", flag: "🇸🇰", continent: "Евразия", pop: "5,4 млн" },
+  { name: "Люксембург", capital: "Люксембург", flag: "🇱🇺", continent: "Евразия", pop: "660 тыс" },
+  { name: "Мальта", capital: "Валлетта", flag: "🇲🇹", continent: "Евразия", pop: "530 тыс" },
+  { name: "Кипр", capital: "Никосия", flag: "🇨🇾", continent: "Евразия", pop: "1,2 млн" }
+];
+
+const ACHIEVEMENTS = [
+  { id: "first_correct", name: "Первый шаг", desc: "Ответь правильно на первый вопрос", emoji: "🎯" },
+  { id: "streak_3", name: "На волне", desc: "3 правильных ответа подряд", emoji: "🔥" },
+  { id: "streak_5", name: "В ударе", desc: "5 правильных ответов подряд", emoji: "⚡" },
+  { id: "streak_10", name: "Легенда", desc: "10 правильных подряд", emoji: "👑" },
+  { id: "score_100", name: "Сотня", desc: "Набери 100 баллов", emoji: "💯" },
+  { id: "score_500", name: "Полтысячи", desc: "Набери 500 баллов", emoji: "💎" },
+  { id: "score_1000", name: "Тысячник", desc: "Набери 1000 баллов", emoji: "🏆" },
+  { id: "level_1", name: "Юный путешественник", desc: "Пройди уровень 1", emoji: "🌱" },
+  { id: "level_2", name: "Открыватель", desc: "Пройди уровень 2", emoji: "🧭" },
+  { id: "level_3", name: "Знаток", desc: "Пройди уровень 3", emoji: "🗺️" },
+  { id: "level_4", name: "Эксперт", desc: "Пройди уровень 4", emoji: "🏔️" },
+  { id: "perfect", name: "Без ошибок", desc: "Пройди уровень без единой ошибки", emoji: "✨" },
+  { id: "explorer", name: "Исследователь", desc: "Ответь на 50 вопросов", emoji: "🌍" },
+  { id: "scholar", name: "Учёный", desc: "Ответь на 100 вопросов", emoji: "🎓" },
+  { id: "all_cats", name: "Эрудит", desc: "Ответь на вопросы из всех категорий", emoji: "🧠" }
+];
+
+// ============ STATE ============
+let state = {
+  score: 0,
+  correct: 0,
+  totalAnswered: 0,
+  bestStreak: 0,
+  currentStreak: 0,
+  lives: 3,
+  maxLives: 3,
+  achievements: [],
+  customQuestions: [],
+  categoriesAnswered: new Set(),
+  settings: {
+    timeLimit: 0,
+    shuffle: true
+  }
+};
+
+let game = {
+  questions: [],
+  currentIndex: 0,
+  selectedAnswer: null,
+  answered: false,
+  startTime: null,
+  currentLevel: 1,
+  sessionCorrect: 0,
+  sessionTotal: 0,
+  sessionStreak: 0,
+  sessionBestStreak: 0,
+  sessionScore: 0,
+  mapResults: []
+};
+
+// ============ INIT ============
+function init() {
+  loadState();
+  createStars();
+  renderHomeCategories();
+  renderLevels();
+  renderEncyclopedia();
+  renderAchievements();
+  renderCustomQuestionsList();
+  updateStats();
+}
+
+function createStars() {
+  const stars = document.getElementById('stars');
+  for (let i = 0; i < 50; i++) {
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.style.left = Math.random() * 100 + '%';
+    star.style.top = Math.random() * 100 + '%';
+    star.style.animationDelay = Math.random() * 3 + 's';
+    star.style.animationDuration = (2 + Math.random() * 3) + 's';
+    stars.appendChild(star);
+  }
+}
+
+function loadState() {
+  try {
+    const saved = localStorage.getItem('geoquest_state');
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      state = { ...state, ...parsed };
+      state.categoriesAnswered = new Set(parsed.categoriesAnswered || []);
+    }
+    const custom = localStorage.getItem('geoquest_custom');
+    if (custom) state.customQuestions = JSON.parse(custom);
+    const settings = localStorage.getItem('geoquest_settings');
+    if (settings) state.settings = { ...state.settings, ...JSON.parse(settings) };
+  } catch(e) { console.warn('Load error', e); }
+}
+
+function saveState() {
+  try {
+    const toSave = { ...state, categoriesAnswered: Array.from(state.categoriesAnswered) };
+    localStorage.setItem('geoquest_state', JSON.stringify(toSave));
+  } catch(e) { console.warn('Save error', e); }
+}
+
+// ============ NAVIGATION ============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'achievements') renderAchievements();
+  if (id === 'encyclopedia') renderEncyclopedia();
+}
+
+function toggleTeacher() {
+  document.getElementById('teacher-panel').classList.toggle('open');
+}
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen().then(() => {
+      document.body.classList.add('fullscreen');
+    }).catch(() => {});
+  } else {
+    document.exitFullscreen();
+    document.body.classList.remove('fullscreen');
+  }
+}
+
+// ============ HOME ============
+function renderHomeCategories() {
+  const container = document.getElementById('home-categories');
+  container.innerHTML = '';
+  Object.entries(CATEGORIES).forEach(([key, cat]) => {
+    const count = getAllQuestions().filter(q => q.cat === key).length;
+    const chip = document.createElement('div');
+    chip.className = 'category-chip';
+    chip.onclick = () => startCategory(key);
+    chip.innerHTML = `
+      <div class="emoji">${cat.emoji}</div>
+      <div class="name">${cat.name}</div>
+      <div class="count">${count} вопросов</div>
+    `;
+    container.appendChild(chip);
+  });
+}
+
+function renderLevels() {
+  const grid = document.getElementById('levels-grid');
+  grid.innerHTML = '';
+  const levels = [
+    { n: 1, emoji: '🌱', name: 'Юный исследователь', desc: '1–4 класс · Основы географии, части света, карта', count: getAllQuestions().filter(q => q.level === 1).length, diff: '⭐ Легко' },
+    { n: 2, emoji: '🧭', name: 'Открыватель', desc: '5–7 класс · Материки, океаны, страны, природа', count: getAllQuestions().filter(q => q.level === 2).length, diff: '⭐⭐ Средне' },
+    { n: 3, emoji: '🗺️', name: 'Знаток географии', desc: '8–9 класс · Столицы, население, хозяйство', count: getAllQuestions().filter(q => q.level === 3).length, diff: '⭐⭐⭐ Сложно' },
+    { n: 4, emoji: '🏔️', name: 'Эксперт', desc: '10–11 класс · Подготовка к ОГЭ/ЕГЭ', count: getAllQuestions().filter(q => q.level === 4).length, diff: '⭐⭐⭐⭐ Эксперт' }
+  ];
+  levels.forEach(l => {
+    const card = document.createElement('div');
+    card.className = 'level-card';
+    card.dataset.level = l.n;
+    card.onclick = () => startLevel(l.n);
+    card.innerHTML = `
+      <div class="level-emoji">${l.emoji}</div>
+      <div class="level-name">${l.name}</div>
+      <div class="level-desc">${l.desc}</div>
+      <div class="level-meta">
+        <span>📝 ${l.count} вопросов</span>
+        <span>${l.diff}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ============ GAME ============
+function getAllQuestions() {
+  return [...DEFAULT_QUESTIONS, ...state.customQuestions];
+}
+
+function startQuickGame() {
+  const all = getAllQuestions();
+  const shuffled = state.settings.shuffle ? shuffle([...all]) : [...all];
+  startGame(shuffled.slice(0, 15), 0);
+}
+
+function startLevel(level) {
+  const qs = getAllQuestions().filter(q => q.level === level);
+  if (qs.length === 0) {
+    showToast('Нет вопросов для этого уровня', 'error');
+    return;
+  }
+  const shuffled = state.settings.shuffle ? shuffle([...qs]) : [...qs];
+  game.currentLevel = level;
+  startGame(shuffled, level);
+}
+
+function startCategory(cat) {
+  const qs = getAllQuestions().filter(q => q.cat === cat);
+  if (qs.length === 0) {
+    showToast('Нет вопросов в этой категории', 'error');
+    return;
+  }
+  const shuffled = state.settings.shuffle ? shuffle([...qs]) : [...qs];
+  startGame(shuffled, 0);
+}
+
+function startGame(questions, level) {
+  game.questions = questions;
+  game.currentIndex = 0;
+  game.sessionCorrect = 0;
+  game.sessionTotal = 0;
+  game.sessionStreak = 0;
+  game.sessionBestStreak = 0;
+  game.sessionScore = 0;
+  game.lives = state.settings.lives || 3;
+  game.maxLives = state.settings.lives || 3;
+  game.startTime = Date.now();
+  game.currentLevel = level;
+  game.mapResults = [];
+  
+  showScreen('game');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = game.questions[game.currentIndex];
+  if (!q) { endGame(); return; }
+  
+  document.getElementById('game-score').textContent = game.sessionScore;
+  document.getElementById('game-streak').textContent = game.sessionStreak;
+  document.getElementById('game-lives').textContent = game.lives;
+  document.getElementById('game-progress').textContent = `${game.currentIndex + 1}/${game.questions.length}`;
+  
+  const progress = (game.currentIndex / game.questions.length) * 100;
+  document.getElementById('progress-fill').style.width = progress + '%';
+  
+  renderMap();
+  
+  const cat = CATEGORIES[q.cat] || CATEGORIES.basics;
+  document.getElementById('q-category').innerHTML = `${cat.emoji} ${cat.name}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('q-hint').textContent = q.hint || '';
+  
+  const grid = document.getElementById('answers-grid');
+  grid.innerHTML = '';
+  const letters = ['A', 'B', 'C', 'D'];
+  q.a.forEach((answer, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.innerHTML = `<span class="answer-letter">${letters[i]}</span><span>${answer}</span>`;
+    btn.onclick = () => selectAnswer(i);
+    grid.appendChild(btn);
+  });
+  
+  document.getElementById('explanation').classList.remove('show');
+  document.getElementById('btn-check').disabled = true;
+  document.getElementById('btn-check').style.display = '';
+  document.getElementById('btn-next').style.display = 'none';
+  document.getElementById('btn-hint').style.display = '';
+  
+  game.selectedAnswer = null;
+  game.answered = false;
+}
+
+function renderMap() {
+  const map = document.getElementById('map-stops');
+  map.innerHTML = '';
+  const total = game.questions.length;
+  const show = Math.min(total, 10);
+  const step = total <= 10 ? 1 : Math.floor(total / 10);
+  
+  const indices = [];
+  for (let i = 0; i < show; i++) {
+    const idx = Math.min(i * step, total - 1);
+    if (!indices.includes(idx)) indices.push(idx);
+  }
+  if (!indices.includes(total - 1)) indices.push(total - 1);
+  
+  indices.forEach((idx, i) => {
+    if (i > 0) {
+      const line = document.createElement('div');
+      line.className = 'map-line';
+      if (idx <= game.currentIndex) line.classList.add('completed');
+      map.appendChild(line);
+    }
+    
+    const stop = document.createElement('div');
+    stop.className = 'map-stop';
+    if (idx < game.currentIndex) {
+      const result = game.mapResults[idx];
+      stop.classList.add(result ? 'completed' : 'wrong');
+    } else if (idx === game.currentIndex) {
+      stop.classList.add('current');
+    }
+    
+    const emoji = idx === 0 ? '🏁' : idx === total - 1 ? '🏆' : '📍';
+    stop.innerHTML = `
+      <div class="stop-dot">${idx < game.currentIndex ? (game.mapResults[idx] ? '✓' : '✗') : emoji}</div>
+      <div class="stop-label">${idx === 0 ? 'Старт' : idx === total - 1 ? 'Финиш' : 'Остановка ' + (i + 1)}</div>
+    `;
+    map.appendChild(stop);
+  });
+}
+
+function selectAnswer(i) {
+  if (game.answered) return;
+  game.selectedAnswer = i;
+  document.querySelectorAll('.answer-btn').forEach((btn, idx) => {
+    btn.classList.toggle('selected', idx === i);
+  });
+  document.getElementById('btn-check').disabled = false;
+}
+
+function checkAnswer() {
+  if (game.selectedAnswer === null || game.answered) return;
+  game.answered = true;
+  
+  const q = game.questions[game.currentIndex];
+  const correct = game.selectedAnswer === q.correct;
+  
+  document.querySelectorAll('.answer-btn').forEach((btn, idx) => {
+    btn.disabled = true;
+    if (idx === q.correct) btn.classList.add('correct');
+    if (idx === game.selectedAnswer && !correct) btn.classList.add('wrong');
+  });
+  
+  game.sessionTotal++;
+  state.totalAnswered++;
+  state.categoriesAnswered.add(q.cat);
+  
+  if (correct) {
+    game.sessionCorrect++;
+    game.sessionStreak++;
+    if (game.sessionStreak > game.sessionBestStreak) game.sessionBestStreak = game.sessionStreak;
+    
+    const basePoints = q.level * 10;
+    const streakBonus = Math.min(game.sessionStreak - 1, 5) * 5;
+    const points = basePoints + streakBonus;
+    game.sessionScore += points;
+    state.score += points;
+    state.correct++;
+    if (game.sessionStreak > state.bestStreak) state.bestStreak = game.sessionStreak;
+    
+    game.mapResults[game.currentIndex] = true;
+    showToast(`+${points} баллов!`, 'success');
+    
+    checkAchievements();
+  } else {
+    game.sessionStreak = 0;
+    game.lives--;
+    game.mapResults[game.currentIndex] = false;
+    document.getElementById('game-lives').textContent = game.lives;
+    showToast('Неверно!', 'error');
+    
+    if (game.lives <= 0) {
+      setTimeout(endGame, 1500);
+      document.getElementById('explanation').classList.add('show');
+      document.getElementById('explanation-text').textContent = q.exp || 'Правильный ответ: ' + q.a[q.correct];
+      document.getElementById('btn-check').style.display = 'none';
+      document.getElementById('btn-next').style.display = '';
+      return;
+    }
+  }
+  
+  document.getElementById('game-score').textContent = game.sessionScore;
+  document.getElementById('game-streak').textContent = game.sessionStreak;
+  
+  document.getElementById('explanation').classList.add('show');
+  document.getElementById('explanation-text').textContent = q.exp || 'Правильный ответ: ' + q.a[q.correct];
+  
+  document.getElementById('btn-check').style.display = 'none';
+  document.getElementById('btn-hint').style.display = 'none';
+  document.getElementById('btn-next').style.display = '';
+  
+  saveState();
+}
+
+function nextQuestion() {
+  game.currentIndex++;
+  if (game.currentIndex >= game.questions.length || game.lives <= 0) {
+    endGame();
+  } else {
+    renderQuestion();
+  }
+}
+
+function useHint() {
+  const q = game.questions[game.currentIndex];
+  if (!q.hint) {
+    showToast('Подсказка: подумай внимательно над каждым вариантом!', 'info');
+  } else {
+    showToast('💡 ' + q.hint, 'info');
+  }
+}
+
+function endGame() {
+  const elapsed = Math.floor((Date.now() - game.startTime) / 1000);
+  const minutes = Math.floor(elapsed / 60);
+  const seconds = elapsed % 60;
+  
+  const percent = game.sessionTotal > 0 ? (game.sessionCorrect / game.sessionTotal) * 100 : 0;
+  
+  let emoji, title, subtitle;
+  if (percent >= 90) {
+    emoji = '🏆'; title = 'Великолепно!'; subtitle = 'Ты настоящий знаток географии!';
+    showConfetti();
+  } else if (percent >= 70) {
+    emoji = '🎉'; title = 'Отличный результат!'; subtitle = 'Ты хорошо знаешь географию!';
+  } else if (percent >= 50) {
+    emoji = '👍'; title = 'Неплохо!'; subtitle = 'Есть над чем поработать, но ты на верном пути!';
+  } else {
+    emoji = '📚'; title = 'Есть куда расти!'; subtitle = 'Почитай энциклопедию и попробуй снова!';
+  }
+  
+  document.getElementById('results-emoji').textContent = emoji;
+  document.getElementById('results-title').textContent = title;
+  document.getElementById('results-subtitle').textContent = subtitle;
+  document.getElementById('result-score').textContent = game.sessionScore;
+  document.getElementById('result-correct').textContent = `${game.sessionCorrect}/${game.sessionTotal}`;
+  document.getElementById('result-streak').textContent = game.sessionBestStreak;
+  document.getElementById('result-time').textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  
+  // Level achievements
+  if (game.currentLevel > 0 && percent >= 70) {
+    unlockAchievement('level_' + game.currentLevel);
+  }
+  if (percent === 100 && game.sessionTotal > 0) {
+    unlockAchievement('perfect');
+  }
+  
+  showScreen('results');
+  updateStats();
+  saveState();
+}
+
+function restartLevel() {
+  if (game.currentLevel > 0) startLevel(game.currentLevel);
+  else startQuickGame();
+}
+
+function quitGame() {
+  if (confirm('Выйти из игры? Прогресс не сохранится.')) {
+    showScreen('home');
+  }
+}
+
+// ============ ACHIEVEMENTS ============
+function checkAchievements() {
+  if (state.correct >= 1) unlockAchievement('first_correct');
+  if (state.bestStreak >= 3) unlockAchievement('streak_3');
+  if (state.bestStreak >= 5) unlockAchievement('streak_5');
+  if (state.bestStreak >= 10) unlockAchievement('streak_10');
+  if (state.score >= 100) unlockAchievement('score_100');
+  if (state.score >= 500) unlockAchievement('score_500');
+  if (state.score >= 1000) unlockAchievement('score_1000');
+  if (state.totalAnswered >= 50) unlockAchievement('explorer');
+  if (state.totalAnswered >= 100) unlockAchievement('scholar');
+  if (state.categoriesAnswered.size >= Object.keys(CATEGORIES).length) unlockAchievement('all_cats');
+}
+
+function unlockAchievement(id) {
+  if (state.achievements.includes(id)) return;
+  state.achievements.push(id);
+  const ach = ACHIEVEMENTS.find(a => a.id === id);
+  if (ach) {
+    showToast(`${ach.emoji} Достижение: ${ach.name}`, 'achievement');
+  }
+  saveState();
+  updateStats();
+}
+
+function renderAchievements() {
+  const grid = document.getElementById('achievements-grid');
+  grid.innerHTML = '';
+  ACHIEVEMENTS.forEach(ach => {
+    const unlocked = state.achievements.includes(ach.id);
+    const div = document.createElement('div');
+    div.className = 'achievement ' + (unlocked ? 'unlocked' : 'locked');
+    div.innerHTML = `
+      <div class="achievement-icon">${ach.emoji}</div>
+      <div>
+        <div class="achievement-name">${ach.name}</div>
+        <div class="achievement-desc">${ach.desc}</div>
+      </div>
+    `;
+    grid.appendChild(div);
+  });
+}
+
+// ============ ENCYCLOPEDIA ============
+let currentContinent = 'all';
+
+function renderEncyclopedia() {
+  renderContinentFilters();
+  filterCountries();
+}
+
+function renderContinentFilters() {
+  const container = document.getElementById('continent-filters');
+  if (!container) return;
+  container.innerHTML = '';
+  
+  const continents = ['all', ...new Set(COUNTRIES.map(c => c.continent))];
+  const names = { all: '🌍 Все', 'Евразия': '🌏 Евразия', 'Африка': '🌍 Африка', 'Сев. Америка': '🌎 Сев. Америка', 'Юж. Америка': '🌎 Юж. Америка', 'Австралия': '🌏 Австралия' };
+  
+  continents.forEach(c => {
+    const chip = document.createElement('div');
+    chip.className = 'category-chip' + (currentContinent === c ? ' active' : '');
+    chip.onclick = () => { currentContinent = c; renderContinentFilters(); filterCountries(); };
+    const count = c === 'all' ? COUNTRIES.length : COUNTRIES.filter(x => x.continent === c).length;
+    chip.innerHTML = `
+      <div class="emoji">${(names[c] || c).split(' ')[0]}</div>
+      <div class="name">${(names[c] || c).split(' ').slice(1).join(' ') || c}</div>
+      <div class="count">${count}</div>
+    `;
+    container.appendChild(chip);
+  });
+}
+
+function filterCountries() {
+  const grid = document.getElementById('countries-grid');
+  if (!grid) return;
+  const search = (document.getElementById('country-search')?.value || '').toLowerCase();
+  
+  let filtered = COUNTRIES;
+  if (currentContinent !== 'all') filtered = filtered.filter(c => c.continent === currentContinent);
+  if (search) {
+    filtered = filtered.filter(c => 
+      c.name.toLowerCase().includes(search) || 
+      c.capital.toLowerCase().includes(search)
+    );
+  }
+  
+  grid.innerHTML = '';
+  if (filtered.length === 0) {
+    grid.innerHTML = '<p style="color: var(--text-dim); grid-column: 1/-1; text-align: center; padding: 40px;">Ничего не найдено</p>';
+    return;
+  }
+  
+  filtered.forEach(c => {
+    const card = document.createElement('div');
+    card.className = 'country-card';
+    card.innerHTML = `
+      <div class="country-flag">${c.flag}</div>
+      <div class="country-name">${c.name}</div>
+      <div class="country-capital">🏛️ ${c.capital}</div>
+      <div class="country-capital">👥 ${c.pop}</div>
+      <span class="country-continent">${c.continent}</span>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+// ============ TEACHER ============
+function switchTeacherTab(tab, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('teacher-tab-add').style.display = tab === 'add' ? '' : 'none';
+  document.getElementById('teacher-tab-list').style.display = tab === 'list' ? '' : 'none';
+  document.getElementById('teacher-tab-settings').style.display = tab === 'settings' ? '' : 'none';
+  if (tab === 'list') renderCustomQuestionsList();
+}
+
+function addCustomQuestion() {
+  const q = document.getElementById('t-question').value.trim();
+  const a = document.getElementById('t-a').value.trim();
+  const b = document.getElementById('t-b').value.trim();
+  const c = document.getElementById('t-c').value.trim();
+  const d = document.getElementById('t-d').value.trim();
+  const correct = parseInt(document.getElementById('t-correct').value);
+  const cat = document.getElementById('t-category').value;
+  const level = parseInt(document.getElementById('t-level').value);
+  const exp = document.getElementById('t-explanation').value.trim();
+  
+  if (!q || !a || !b || !c || !d) {
+    showToast('Заполни все поля', 'error');
+    return;
+  }
+  
+  const newQ = { q, a: [a, b, c, d], correct, cat, level, exp, custom: true };
+  state.customQuestions.push(newQ);
+  
+  try {
+    localStorage.setItem('geoquest_custom', JSON.stringify(state.customQuestions));
+  } catch(e) {}
+  
+  // Clear form
+  ['t-question', 't-a', 't-b', 't-c', 't-d', 't-explanation'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  
+  showToast('Вопрос добавлен!', 'success');
+  renderCustomQuestionsList();
+  renderHomeCategories();
+  renderLevels();
+}
+
+function renderCustomQuestionsList() {
+  const list = document.getElementById('custom-questions-list');
+  if (!list) return;
+  list.innerHTML = '';
+  if (state.customQuestions.length === 0) {
+    list.innerHTML = '<p style="color: var(--text-dim); text-align: center; padding: 20px;">Пока нет своих вопросов</p>';
+    return;
+  }
+  state.customQuestions.forEach((q, i) => {
+    const item = document.createElement('div');
+    item.className = 'question-item';
+    item.innerHTML = `
+      <div class="question-item-text" title="${q.q}">${q.q}</div>
+      <div class="question-item-actions">
+        <button class="btn btn-lava btn-small" onclick="deleteCustomQuestion(${i})">✕</button>
+      </div>
+    `;
+    list.appendChild(item);
+  });
+}
+
+function deleteCustomQuestion(i) {
+  state.customQuestions.splice(i, 1);
+  try {
+    localStorage.setItem('geoquest_custom', JSON.stringify(state.customQuestions));
+  } catch(e) {}
+  renderCustomQuestionsList();
+  renderHomeCategories();
+  renderLevels();
+  showToast('Вопрос удалён', 'info');
+}
+
+function resetQuestions() {
+  if (confirm('Удалить все свои вопросы? Исходные вопросы останутся.')) {
+    state.customQuestions = [];
+    try {
+      localStorage.removeItem('geoquest_custom');
+    } catch(e) {}
+    renderCustomQuestionsList();
+    renderHomeCategories();
+    renderLevels();
+    showToast('Вопросы сброшены', 'info');
+  }
+}
+
+function saveSettings() {
+  state.settings.lives = parseInt(document.getElementById('t-lives').value) || 3;
+  state.settings.timeLimit = parseInt(document.getElementById('t-time').value) || 0;
+  state.settings.shuffle = document.getElementById('t-shuffle').value === 'yes';
+  try {
+    localStorage.setItem('geoquest_settings', JSON.stringify(state.settings));
+  } catch(e) {}
+  showToast('Настройки сохранены', 'success');
+}
+
+// ============ UTILS ============
+function updateStats() {
+  document.getElementById('stat-score').textContent = state.score;
+  document.getElementById('stat-correct').textContent = state.correct;
+  document.getElementById('stat-best-streak').textContent = state.bestStreak;
+  document.getElementById('stat-achievements').textContent = state.achievements.length;
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  const icons = { success: '✅', error: '❌', info: 'ℹ️', achievement: '🏆' };
+  toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${msg}</span>`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function showConfetti() {
+  const colors = ['#ffd700', '#4fc3f7', '#4caf7d', '#ee6c4d', '#f4d35e'];
+  for (let i = 0; i < 50; i++) {
+    const conf = document.createElement('div');
+    conf.className = 'confetti';
+    conf.style.left = Math.random() * 100 + 'vw';
+    conf.style.background = colors[Math.floor(Math.random() * colors.length)];
+    conf.style.animationDelay = Math.random() * 0.5 + 's';
+    conf.style.animationDuration = (2 + Math.random() * 2) + 's';
+    conf.style.transform = `rotate(${Math.random() * 360}deg)`;
+    document.body.appendChild(conf);
+    setTimeout(() => conf.remove(), 4000);
+  }
+}
+
+// Init
+init();
+</script>
+
+</body>
+</html>
